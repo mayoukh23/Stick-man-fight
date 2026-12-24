@@ -75,13 +75,13 @@ export class GameEngine {
   spawnSparks(x, y, color, count = 10) {
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
-      const speed = 110 + Math.random() * 280;
+      const speed = 110 + Math.random() * 290;
       this.particles.push({
         x,
         y,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed - 60,
-        life: 0.25 + Math.random() * 0.2,
+        life: 0.24 + Math.random() * 0.22,
         color,
       });
     }
@@ -112,6 +112,8 @@ export class GameEngine {
       maxLife: cfg.duration,
       hitDone: false,
     });
+    this.audio.specialBlast?.();
+    this.shake = Math.max(this.shake, 8);
   }
 
   applyPlayerInput(dt) {
@@ -125,7 +127,7 @@ export class GameEngine {
       }
     }
 
-    if (this.controls.isActive('p1Jump')) this.p1.tryJump();
+    if (this.controls.isActive('p1Jump')) this.p1.tryJump(this.audio);
     if (this.controls.isActive('p1Dash')) this.p1.tryDash(moveDir || this.p1.facing, this.audio);
     if (this.controls.isActive('p1Light')) this.p1.tryAttack('light', this.audio);
     if (this.controls.isActive('p1Heavy')) this.p1.tryAttack('heavy', this.audio);
@@ -140,7 +142,7 @@ export class GameEngine {
           this.p2.vx = Math.sign(this.p2.vx) * 310;
         }
       }
-      if (this.controls.isActive('p2Jump')) this.p2.tryJump();
+      if (this.controls.isActive('p2Jump')) this.p2.tryJump(this.audio);
       if (this.controls.isActive('p2Dash')) this.p2.tryDash(p2Dir || this.p2.facing, this.audio);
       if (this.controls.isActive('p2Light')) this.p2.tryAttack('light', this.audio);
       if (this.controls.isActive('p2Heavy')) this.p2.tryAttack('heavy', this.audio);
@@ -164,12 +166,15 @@ export class GameEngine {
       this.aiDecisionTimer = cfg.interval;
       this.aiIntent.move = absDist > 90 ? Math.sign(dist) : 0;
       this.aiIntent.block = Boolean(this.p1.attack || this.p1.specialState) && Math.random() < cfg.blockChance;
+
       if (absDist > 210 && this.p2.stamina >= this.p2.charDef.special.cost && Math.random() < cfg.specialChance) {
         this.triggerSpecial(this.p2, this.p1);
       } else if (absDist < 84 && Math.random() < 0.72) {
         this.p2.tryAttack(Math.random() < cfg.heavyChance ? 'heavy' : 'light', this.audio);
       } else if (absDist > 260 && Math.random() < 0.25) {
         this.p2.tryDash(Math.sign(dist), this.audio);
+      } else if (absDist < 180 && this.p2.grounded && Math.random() < 0.08) {
+        this.p2.tryJump(this.audio);
       }
     }
 
@@ -194,18 +199,40 @@ export class GameEngine {
     if (dx >= -10 && dx <= atk.range && dy < 72 && defender.invuln <= 0) {
       atk.hitDone = true;
       const blocked = defender.blocking && defender.facing !== attacker.facing;
+
       if (blocked) {
+        if (atk.kind === 'heavy' && defender.stamina >= 45 && defender.attack === null) {
+          attacker.hitstun = 0.26;
+          attacker.vx = -attacker.facing * 260;
+          defender.stamina = Math.min(defender.maxStamina, defender.stamina + 14);
+          this.hitstop = 0.07;
+          this.shake = 10;
+          this.audio.parry?.();
+          this.spawnSparks(defender.x, defender.y - 56, '#fde047', 12);
+          return;
+        }
+
         defender.hp = Math.max(0, defender.hp - atk.damage * 0.2);
+        defender.stamina = Math.max(0, defender.stamina - (atk.kind === 'heavy' ? 18 : 8));
         defender.vx = attacker.facing * atk.knockback * 0.45;
-        this.audio.block();
-        this.spawnSparks(defender.x, defender.y - 54, '#38bdf8', 7);
+
+        if (defender.stamina < 8) {
+          defender.hitstun = 0.42;
+          defender.blocking = false;
+          this.audio.guardBreak?.();
+          this.spawnSparks(defender.x, defender.y - 54, '#f87171', 14);
+          this.shake = 11;
+        } else {
+          this.audio.block?.();
+          this.spawnSparks(defender.x, defender.y - 54, '#38bdf8', 7);
+        }
       } else {
         defender.hp = Math.max(0, defender.hp - atk.damage);
         defender.hitstun = atk.kind === 'heavy' ? 0.32 : 0.18;
         defender.vx = attacker.facing * atk.knockback;
         this.hitstop = atk.kind === 'heavy' ? 0.08 : 0.04;
         this.shake = atk.kind === 'heavy' ? 12 : 6;
-        this.audio.hit(atk.kind === 'heavy');
+        this.audio.hit?.(atk.kind === 'heavy');
         this.spawnSparks(defender.x, defender.y - 58, attacker.color, atk.kind === 'heavy' ? 16 : 9);
       }
     }
@@ -230,11 +257,19 @@ export class GameEngine {
         p.hitDone = true;
         const blocked = def.blocking && def.facing !== p.facing;
         def.hp = Math.max(0, def.hp - (blocked ? p.damage * 0.28 : p.damage));
-        def.hitstun = blocked ? 0.14 : 0.38;
+        def.stamina = Math.max(0, def.stamina - (blocked ? 24 : 0));
+        def.hitstun = blocked ? (def.stamina < 8 ? 0.44 : 0.14) : 0.38;
         def.vx = p.facing * (blocked ? p.knockback * 0.45 : p.knockback);
         this.hitstop = 0.1;
         this.shake = 16;
-        this.audio.hit(true);
+
+        if (blocked && def.stamina < 8) {
+          this.audio.guardBreak?.();
+        } else if (blocked) {
+          this.audio.block?.();
+        } else {
+          this.audio.hit?.(true);
+        }
         this.spawnSparks(def.x, def.y - 58, p.core, 22);
       }
 
@@ -245,7 +280,7 @@ export class GameEngine {
   }
 
   finishRound(winnerId) {
-    this.audio.ko();
+    this.audio.ko?.();
     if (winnerId === 'p1') this.p1Wins++;
     else if (winnerId === 'p2') this.p2Wins++;
 
