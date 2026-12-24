@@ -146,6 +146,17 @@ html, body, #game-root {
 #round-label { font-size: 0.62rem; letter-spacing: 0.09em; color: #cbd5f5; }
 #mode-badge { font-size: 0.56rem; font-weight: 800; color: #fb7185; }
 
+#combo-banner {
+  position: fixed;
+  top: 142px;
+  left: 18px;
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #fde047;
+  text-shadow: 0 3px 12px rgba(0, 0, 0, 0.9);
+  transform: skewX(-10deg);
+}
+
 .hud-sub-actions {
   pointer-events: auto;
   position: fixed;
@@ -226,7 +237,13 @@ html, body, #game-root {
   cursor: pointer;
 }
 .act-btn.active, .act-btn:active { background: rgba(255, 255, 255, 0.32); transform: scale(0.92); }
-.act-btn.super-btn { background: linear-gradient(135deg, #9333ea, #ec4899); border-color: #f9a8d4; }
+.act-btn.super-btn { background: rgba(59, 18, 94, 0.85); border-color: #c084fc; opacity: 0.7; }
+.act-btn.super-btn.ready {
+  opacity: 1;
+  background: linear-gradient(135deg, #9333ea, #ec4899);
+  border-color: #f9a8d4;
+  box-shadow: 0 0 16px rgba(236, 72, 153, 0.85);
+}
 
 /* Overlays */
 .overlay {
