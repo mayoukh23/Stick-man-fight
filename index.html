@@ -11,7 +11,7 @@
     <header class="hud">
       <div class="fighter-hud p1">
         <div class="hud-top">
-          <span class="name">P1 · CRIMSON</span>
+          <span class="name" id="p1-name">P1 · GOKU</span>
           <div class="rounds" id="p1-rounds"></div>
         </div>
         <div class="hp-bar"><div class="hp-fill" id="p1-hp"></div></div>
@@ -27,13 +27,14 @@
       <div class="fighter-hud p2">
         <div class="hud-top">
           <div class="rounds" id="p2-rounds"></div>
-          <span class="name" id="p2-name">AI · COBALT</span>
+          <span class="name" id="p2-name">AI · VEGETA</span>
         </div>
         <div class="hp-bar"><div class="hp-fill" id="p2-hp"></div></div>
         <div class="stamina-bar"><div class="stamina-fill" id="p2-stamina"></div></div>
       </div>
 
       <div class="hud-actions">
+        <button id="btn-arrow-switch" class="icon-btn" type="button" title="Toggle Up/Down Arrow Role">Arrows: P2 Move</button>
         <button id="btn-controls" class="icon-btn" type="button" title="Controls & Remap">Controls</button>
         <button id="btn-pause" class="icon-btn" type="button" title="Pause">Pause</button>
         <button id="btn-mute" class="icon-btn" type="button" title="Mute Audio">SFX: ON</button>
@@ -48,7 +49,7 @@
       <div id="overlay" class="overlay">
         <div class="card">
           <h1>STICK-MAN-FIGHT</h1>
-          <p class="subtitle">Modular ES-module arcade brawler for GitHub Pages</p>
+          <p class="subtitle">Modular ES-module anime stickman brawler</p>
 
           <div class="picker-row">
             <label>Mode</label>
@@ -61,7 +62,27 @@
           </div>
 
           <div class="picker-row">
-            <label>Controls</label>
+            <label>P1 Fighter</label>
+            <div class="seg" id="p1-char-picker">
+              <button data-char="goku" class="active" type="button">Goku</button>
+              <button data-char="vegeta" type="button">Vegeta</button>
+              <button data-char="naruto" type="button">Naruto</button>
+              <button data-char="gojo" type="button">Gojo</button>
+            </div>
+          </div>
+
+          <div class="picker-row">
+            <label>P2 / AI Fighter</label>
+            <div class="seg" id="p2-char-picker">
+              <button data-char="goku" type="button">Goku</button>
+              <button data-char="vegeta" class="active" type="button">Vegeta</button>
+              <button data-char="naruto" type="button">Naruto</button>
+              <button data-char="gojo" type="button">Gojo</button>
+            </div>
+          </div>
+
+          <div class="picker-row">
+            <label>Controls &amp; Up/Down Switch</label>
             <div class="seg" id="preset-picker">
               <button data-preset="friendly1p" class="active" type="button">1P Friendly</button>
               <button data-preset="arcade2p" type="button">2P Arcade</button>
@@ -102,6 +123,7 @@
         <button data-act="p1Light" type="button">J</button>
         <button data-act="p1Heavy" type="button">K</button>
         <button data-act="p1Dash" type="button">L</button>
+        <button data-act="p1Special" type="button">SP</button>
       </div>
     </div>
   </div>
