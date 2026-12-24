@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'stick_man_fight_controls_v2';
+const STORAGE_KEY = 'stick_man_fight_controls_v1';
 
 export const PRESETS = {
   friendly1p: {
@@ -62,6 +62,7 @@ export function formatCode(code) {
   if (!code) return '—';
   if (code.startsWith('Key')) return code.slice(3);
   if (code.startsWith('Digit')) return code.slice(5);
+  if (code.startsWith('Numpad')) return `Num ${code.slice(6)}`;
   const map = {
     ArrowLeft: '←',
     ArrowRight: '→',
@@ -81,7 +82,7 @@ export class ControlsManager {
     this.heldCodes = new Set();
     this.touchActions = new Set();
     this.preset = 'friendly1p';
-    this.arrowMode = 'p2Move'; // 'p2Move' | 'p1Combat'
+    this.arrowMode = 'p2Move';
     this.bindings = structuredClone(PRESETS.friendly1p);
     this.load();
   }
@@ -102,29 +103,35 @@ export class ControlsManager {
   }
 
   save() {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ preset: this.preset, arrowMode: this.arrowMode, bindings: this.bindings })
-    );
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ preset: this.preset, arrowMode: this.arrowMode, bindings: this.bindings })
+      );
+    } catch {}
   }
 
   applyPreset(presetName) {
     if (!PRESETS[presetName]) return;
     this.preset = presetName;
     this.bindings = structuredClone(PRESETS[presetName]);
+    this.arrowMode = presetName === 'arcade2p' ? 'p2Move' : 'p1Combat';
     this.save();
   }
 
   toggleArrowMode() {
     this.arrowMode = this.arrowMode === 'p2Move' ? 'p1Combat' : 'p2Move';
+    this.bindings.p1Jump = (this.bindings.p1Jump || []).filter((c) => c !== 'ArrowUp');
+    this.bindings.p1Block = (this.bindings.p1Block || []).filter((c) => c !== 'ArrowDown');
+    this.bindings.p2Jump = (this.bindings.p2Jump || []).filter((c) => c !== 'ArrowUp');
+    this.bindings.p2Block = (this.bindings.p2Block || []).filter((c) => c !== 'ArrowDown');
+
     if (this.arrowMode === 'p1Combat') {
-      this.bindings.p1Jump = Array.from(new Set([...(this.bindings.p1Jump || []), 'ArrowUp']));
-      this.bindings.p1Block = Array.from(new Set([...(this.bindings.p1Block || []), 'ArrowDown']));
-      this.bindings.p2Jump = (this.bindings.p2Jump || []).filter((c) => c !== 'ArrowUp');
-      this.bindings.p2Block = (this.bindings.p2Block || []).filter((c) => c !== 'ArrowDown');
+      this.bindings.p1Jump = ['KeyW', 'Space', 'ArrowUp'];
+      this.bindings.p1Block = ['KeyS', 'ArrowDown'];
     } else {
-      this.bindings.p1Jump = (this.bindings.p1Jump || []).filter((c) => c !== 'ArrowUp');
-      this.bindings.p1Block = (this.bindings.p1Block || []).filter((c) => c !== 'ArrowDown');
+      this.bindings.p1Jump = ['KeyW', 'Space'];
+      this.bindings.p1Block = ['KeyS'];
       this.bindings.p2Jump = ['ArrowUp'];
       this.bindings.p2Block = ['ArrowDown'];
     }

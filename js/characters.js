@@ -7,6 +7,7 @@ export const CHARACTERS = {
     hair: '#0f172a',
     aura: '#38bdf8',
     ssjAura: '#facc15',
+    trait: { name: 'Ki Surge', speedMult: 1.08, kiGainMult: 1.25, guardBreakMult: 1.0, parryBonus: 0 },
     special: {
       name: 'Kamehameha',
       type: 'beam',
@@ -16,7 +17,7 @@ export const CHARACTERS = {
       color: '#38bdf8',
       core: '#e0f2fe',
       width: 30,
-      duration: 0.42,
+      duration: 0.44,
     },
   },
   vegeta: {
@@ -27,6 +28,7 @@ export const CHARACTERS = {
     hair: '#1e1b4b',
     aura: '#f59e0b',
     ssjAura: '#fde047',
+    trait: { name: 'Royal Guard Break', speedMult: 1.02, kiGainMult: 1.05, guardBreakMult: 1.45, parryBonus: 0 },
     special: {
       name: 'Final Flash',
       type: 'beam',
@@ -36,7 +38,7 @@ export const CHARACTERS = {
       color: '#f59e0b',
       core: '#fef9c3',
       width: 44,
-      duration: 0.46,
+      duration: 0.48,
     },
   },
   naruto: {
@@ -47,6 +49,7 @@ export const CHARACTERS = {
     hair: '#facc15',
     aura: '#0ea5e9',
     ssjAura: '#fb923c',
+    trait: { name: 'Shadow Rush', speedMult: 1.14, kiGainMult: 1.12, guardBreakMult: 1.0, parryBonus: 0 },
     special: {
       name: 'Rasengan',
       type: 'orb',
@@ -55,9 +58,9 @@ export const CHARACTERS = {
       knockback: 590,
       color: '#38bdf8',
       core: '#ffffff',
-      speed: 620,
+      speed: 640,
       radius: 26,
-      duration: 0.75,
+      duration: 0.8,
     },
   },
   gojo: {
@@ -68,6 +71,7 @@ export const CHARACTERS = {
     hair: '#f8fafc',
     aura: '#a855f7',
     ssjAura: '#e879f9',
+    trait: { name: 'Limitless', speedMult: 1.05, kiGainMult: 1.08, guardBreakMult: 1.1, parryBonus: 18 },
     special: {
       name: 'Hollow Purple',
       type: 'orb',
@@ -76,7 +80,7 @@ export const CHARACTERS = {
       knockback: 720,
       color: '#a855f7',
       core: '#f43f5e',
-      speed: 470,
+      speed: 480,
       radius: 38,
       duration: 0.95,
     },

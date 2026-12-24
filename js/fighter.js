@@ -15,11 +15,14 @@ export class Fighter {
 
     this.maxHp = 100;
     this.hp = 100;
-    this.maxStamina = 100;
-    this.stamina = 100;
+    this.maxGuard = 100;
+    this.guard = 100;
+    this.maxSuper = 100;
+    this.superMeter = 35;
 
     this.blocking = false;
     this.attack = null;
+    this.cancelOpen = false;
     this.specialState = null;
     this.specialCooldown = 0;
     this.hitstun = 0;
@@ -28,6 +31,7 @@ export class Fighter {
     this.walkPhase = 0;
     this.animTime = 0;
     this.squash = 0;
+    this.trail = [];
     this.scarf = Array.from({ length: 7 }, (_, i) => ({ x: x - facing * i * 7, y: groundY - 76 }));
   }
 
@@ -35,6 +39,7 @@ export class Fighter {
     this.characterId = CHARACTERS[characterId] ? characterId : 'goku';
     this.charDef = CHARACTERS[this.characterId];
     this.color = this.charDef.accent;
+    this.trait = this.charDef.trait;
   }
 
   reset(x, facing) {
@@ -44,15 +49,18 @@ export class Fighter {
     this.vy = 0;
     this.facing = facing;
     this.hp = this.maxHp;
-    this.stamina = this.maxStamina;
+    this.guard = this.maxGuard;
+    this.superMeter = Math.max(30, this.superMeter);
     this.blocking = false;
     this.attack = null;
+    this.cancelOpen = false;
     this.specialState = null;
     this.specialCooldown = 0;
     this.hitstun = 0;
     this.dashCooldown = 0;
     this.invuln = 0;
     this.squash = 0;
+    this.trail = [];
     this.scarf = Array.from({ length: 7 }, (_, i) => ({ x: x - facing * i * 7, y: this.groundY - 76 }));
   }
 
@@ -71,31 +79,33 @@ export class Fighter {
   }
 
   tryDash(dir, audio) {
-    if (this.dashCooldown > 0 || this.hitstun > 0 || this.specialState || this.stamina < 20) return false;
-    this.stamina -= 20;
-    this.dashCooldown = 0.52;
-    this.invuln = 0.24;
-    this.vx = (dir || this.facing) * 690;
+    if (this.dashCooldown > 0 || this.hitstun > 0 || this.specialState) return false;
+    this.dashCooldown = 0.5;
+    this.invuln = this.characterId === 'gojo' ? 0.3 : 0.22;
+    this.vx = (dir || this.facing) * 700 * this.trait.speedMult;
     this.squash = -0.14;
     this.attack = null;
+    this.cancelOpen = false;
+    this.trail.push({ x: this.x, y: this.y, life: 0.22 });
     audio?.dash?.();
     return true;
   }
 
   tryAttack(kind, audio) {
-    if (this.attack || this.specialState || this.hitstun > 0) return false;
+    const canStart = !this.attack && !this.specialState && this.hitstun <= 0;
+    const canCancel = this.cancelOpen && this.attack?.kind === 'light' && kind === 'heavy';
+    if (!canStart && !canCancel) return false;
+
     const isHeavy = kind === 'heavy';
-    const cost = isHeavy ? 22 : 10;
-    if (this.stamina < cost) return false;
-    this.stamina -= cost;
     this.squash = isHeavy ? 0.16 : 0.08;
+    this.cancelOpen = false;
     this.attack = {
       kind,
       timer: 0,
-      duration: isHeavy ? 0.36 : 0.22,
+      duration: isHeavy ? 0.36 : 0.21,
       hitDone: false,
       damage: isHeavy ? 18 : 9,
-      range: isHeavy ? 90 : 74,
+      range: isHeavy ? 92 : 76,
       knockback: isHeavy ? 430 : 215,
     };
     audio?.swing?.(isHeavy);
@@ -103,12 +113,15 @@ export class Fighter {
   }
 
   trySpecial(audio) {
-    if (this.specialState || this.specialCooldown > 0 || this.hitstun > 0) return null;
+    const canCancel = this.cancelOpen && this.attack?.kind === 'light';
+    if ((!canCancel && this.specialState) || this.specialCooldown > 0 || this.hitstun > 0) return null;
     const cfg = this.charDef.special;
-    if (this.stamina < cfg.cost) return null;
-    this.stamina -= cfg.cost;
-    this.specialCooldown = 1.35;
+    if (this.superMeter < cfg.cost) return null;
+
+    this.superMeter = Math.max(0, this.superMeter - cfg.cost);
+    this.specialCooldown = 1.25;
     this.attack = null;
+    this.cancelOpen = false;
     this.vx = -this.facing * 110;
     this.squash = 0.18;
     this.specialState = {
@@ -125,7 +138,10 @@ export class Fighter {
 
   update(dt, boundsMin, boundsMax) {
     this.animTime += dt;
-    this.stamina = Math.min(this.maxStamina, this.stamina + 20 * dt);
+    if (!this.blocking) {
+      this.guard = Math.min(this.maxGuard, this.guard + 22 * dt);
+    }
+    this.superMeter = Math.min(this.maxSuper, this.superMeter + 3.5 * this.trait.kiGainMult * dt);
     this.specialCooldown = Math.max(0, this.specialCooldown - dt);
     this.dashCooldown = Math.max(0, this.dashCooldown - dt);
     this.invuln = Math.max(0, this.invuln - dt);
@@ -134,12 +150,23 @@ export class Fighter {
 
     if (this.attack) {
       this.attack.timer += dt;
-      if (this.attack.timer >= this.attack.duration) this.attack = null;
+      if (this.attack.timer >= this.attack.duration) {
+        this.attack = null;
+        this.cancelOpen = false;
+      }
     }
 
     if (this.specialState) {
       this.specialState.timer += dt;
       if (this.specialState.timer >= this.specialState.duration) this.specialState = null;
+    }
+
+    if (this.dashCooldown > 0.34 && Math.random() < 0.65) {
+      this.trail.push({ x: this.x, y: this.y, life: 0.18 });
+    }
+    for (let i = this.trail.length - 1; i >= 0; i--) {
+      this.trail[i].life -= dt;
+      if (this.trail[i].life <= 0) this.trail.splice(i, 1);
     }
 
     const wasGrounded = this.grounded;
@@ -161,7 +188,6 @@ export class Fighter {
       this.walkPhase += dt * Math.abs(this.vx) * 0.055;
     }
 
-    // Trailing sash / scarf physics
     const anchorX = this.x - this.facing * 5;
     const anchorY = this.y - 72;
     this.scarf[0].x = anchorX;
@@ -211,7 +237,6 @@ export class Fighter {
       ctx.fill();
       ctx.stroke();
 
-      // Headband + plate
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(headX - 14, headY - 8, 28, 6);
       ctx.fillStyle = '#cbd5e1';
@@ -238,11 +263,29 @@ export class Fighter {
     const f = this.facing;
     const energized = Boolean(this.specialState) || this.attack?.kind === 'heavy' || this.invuln > 0;
 
+    // Dash afterimages
+    for (const tr of this.trail) {
+      ctx.save();
+      ctx.globalAlpha = (tr.life / 0.22) * 0.35;
+      ctx.fillStyle = def.aura;
+      ctx.beginPath();
+      ctx.ellipse(tr.x, tr.y - 54, 15, 36, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Ground ring marker for overlap readability
+    ctx.strokeStyle = this.id === 'p1' ? 'rgba(249, 115, 22, 0.55)' : 'rgba(56, 189, 248, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(this.x, this.groundY + 3, 28, 7, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
     // Ground shadow
     const heightRatio = Math.max(0.25, 1 - (this.groundY - this.y) / 220);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
     ctx.beginPath();
-    ctx.ellipse(this.x, this.groundY + 3, 28 * heightRatio, 6 * heightRatio, 0, 0, Math.PI * 2);
+    ctx.ellipse(this.x, this.groundY + 3, 24 * heightRatio, 5 * heightRatio, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Ki aura
@@ -266,7 +309,6 @@ export class Fighter {
     this.scarf.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
     ctx.stroke();
 
-    // Pose transforms
     const lean = this.hitstun > 0 ? -f * 0.32 : this.specialState ? -f * 0.14 : f * (this.vx / 2200);
     const scaleX = 1 + this.squash * 0.65;
     const scaleY = 1 - this.squash * 0.55;
@@ -283,7 +325,6 @@ export class Fighter {
     const headY = this.y - 92 + bob;
     const stride = this.grounded ? Math.sin(this.walkPhase) * 18 : 11;
 
-    // Back leg + front leg (stickman core with gi/armor accents)
     ctx.strokeStyle = this.hitstun > 0 ? '#ffffff' : def.accent;
     ctx.lineWidth = 7;
     ctx.beginPath();
@@ -293,7 +334,6 @@ export class Fighter {
     ctx.lineTo(this.x + stride, this.y);
     ctx.stroke();
 
-    // Boots
     ctx.strokeStyle = this.characterId === 'gojo' ? '#0f172a' : def.secondary;
     ctx.lineWidth = 7.5;
     ctx.beginPath();
@@ -303,7 +343,6 @@ export class Fighter {
     ctx.lineTo(this.x + stride - f * 4, this.y);
     ctx.stroke();
 
-    // Torso
     ctx.strokeStyle = this.hitstun > 0 ? '#ffffff' : def.accent;
     ctx.lineWidth = 12;
     ctx.beginPath();
@@ -311,7 +350,6 @@ export class Fighter {
     ctx.lineTo(this.x + f * 2, shoulderY);
     ctx.stroke();
 
-    // Belt
     ctx.strokeStyle = def.secondary;
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -319,7 +357,6 @@ export class Fighter {
     ctx.lineTo(this.x + 8, hipY + 2);
     ctx.stroke();
 
-    // Guard arm + strike arm
     const atkProg = this.attack ? this.attack.timer / this.attack.duration : 0;
     const reach = this.specialState
       ? 28
@@ -336,7 +373,6 @@ export class Fighter {
     ctx.lineTo(handX, handY);
     ctx.stroke();
 
-    // Wristband / attack flare
     ctx.fillStyle = def.secondary;
     ctx.beginPath();
     ctx.arc(handX - f * 4, handY, 4.5, 0, Math.PI * 2);
@@ -366,7 +402,6 @@ export class Fighter {
       ctx.stroke();
     }
 
-    // Head + eyes
     ctx.fillStyle = this.hitstun > 0 ? '#ffffff' : '#fed7aa';
     ctx.strokeStyle = def.accent;
     ctx.lineWidth = 3;

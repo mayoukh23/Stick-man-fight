@@ -1,6 +1,6 @@
-import { SoundEngine } from './audio.js?v=5';
-import { ACTION_LABELS, ControlsManager, formatCode } from './controls.js?v=5';
-import { GameEngine } from './engine.js?v=5';
+import { SoundEngine } from './audio.js?v=6';
+import { ACTION_LABELS, ControlsManager, formatCode } from './controls.js?v=6';
+import { GameEngine } from './engine.js?v=6';
 
 const root = document.getElementById('game-root');
 const canvas = document.getElementById('game');
@@ -81,9 +81,6 @@ document.addEventListener('fullscreenchange', () => {
   updateFullLabel();
   if (!isFull() && landscapeLocked) { landscapeLocked = false; updateRotateLabel(); }
 });
-window.addEventListener('orientationchange', () => window.dispatchEvent(new Event('resize')));
-updateFullLabel();
-updateRotateLabel();
 
 const ui = {
   p1Name: document.getElementById('p1-name'),
@@ -96,15 +93,21 @@ const ui = {
   p2Super: document.getElementById('p2-super'),
   p1Rounds: document.getElementById('p1-rounds'),
   p2Rounds: document.getElementById('p2-rounds'),
+  comboBanner: document.getElementById('combo-banner'),
   roundLabel: document.getElementById('round-label'),
   timer: document.getElementById('timer'),
   modeBadge: document.getElementById('mode-badge'),
   keyStrip: document.getElementById('key-strip'),
   overlay: document.getElementById('overlay'),
+  pauseScreen: document.getElementById('pause-screen'),
   remapModal: document.getElementById('remap-modal'),
   remapGrid: document.getElementById('remap-grid'),
+  ultBtn: document.getElementById('ult-btn'),
   btnArrowSwitch: document.getElementById('btn-arrow-switch'),
   btnStart: document.getElementById('btn-start'),
+  btnResume: document.getElementById('btn-resume'),
+  btnPauseRematch: document.getElementById('btn-pause-rematch'),
+  btnPauseMenu: document.getElementById('btn-pause-menu'),
   pauseBtn: document.getElementById('pause-btn'),
   btnMute: document.getElementById('btn-mute'),
   btnControls: document.getElementById('btn-controls'),
@@ -160,24 +163,35 @@ const engine = new GameEngine(
     ui.p2Name.textContent = hud.p2Name;
     ui.p1Hp.style.width = `${hud.p1Hp}%`;
     ui.p2Hp.style.width = `${hud.p2Hp}%`;
-    ui.p1Guard.style.width = `${hud.p1Stamina}%`;
-    ui.p2Guard.style.width = `${hud.p2Stamina}%`;
-    ui.p1Super.style.width = `${hud.p1Stamina}%`;
-    ui.p2Super.style.width = `${hud.p2Stamina}%`;
+    ui.p1Guard.style.width = `${hud.p1Guard}%`;
+    ui.p2Guard.style.width = `${hud.p2Guard}%`;
+    ui.p1Super.style.width = `${hud.p1Super}%`;
+    ui.p2Super.style.width = `${hud.p2Super}%`;
     ui.roundLabel.textContent = `ROUND ${hud.round}`;
     ui.timer.textContent = String(hud.timer);
     ui.modeBadge.textContent = hud.mode.toUpperCase();
     ui.pauseBtn.textContent = hud.paused ? '▶' : 'II';
+    ui.ultBtn.classList.toggle('ready', Boolean(hud.p1SpecialReady));
+    if (hud.comboCount >= 2) {
+      ui.comboBanner.textContent = `${hud.comboCount} HIT COMBO!`;
+      ui.comboBanner.classList.remove('hidden');
+    } else {
+      ui.comboBanner.classList.add('hidden');
+    }
     renderRoundDots(ui.p1Rounds, hud.p1Wins, 'p1');
     renderRoundDots(ui.p2Rounds, hud.p2Wins, 'p2');
   },
   (headline) => {
+    ui.pauseScreen.classList.add('hidden');
     ui.overlay.querySelector('h1').textContent = headline;
     ui.overlay.querySelector('.subtitle').textContent = 'Best of 3 complete — play again or switch fighters.';
     ui.btnStart.textContent = 'REMATCH';
     ui.overlay.classList.remove('hidden');
   }
 );
+
+window.addEventListener('resize', () => engine.resizeCanvas());
+window.addEventListener('orientationchange', () => engine.resizeCanvas());
 
 document.querySelectorAll('#mode-picker button').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -202,8 +216,34 @@ document.querySelectorAll('#preset-picker button').forEach((btn) => {
 });
 
 ui.btnArrowSwitch.addEventListener('click', () => { controls.toggleArrowMode(); renderKeyStrip(); renderRemapGrid(); });
-ui.btnStart.addEventListener('click', () => { audio.unlock(); engine.setCharacters(selectedP1Char, selectedP2Char); ui.overlay.classList.add('hidden'); engine.startMatch(); });
-ui.pauseBtn.addEventListener('click', () => engine.togglePause());
+ui.btnStart.addEventListener('click', () => {
+  audio.unlock();
+  engine.setCharacters(selectedP1Char, selectedP2Char);
+  ui.overlay.classList.add('hidden');
+  ui.pauseScreen.classList.add('hidden');
+  engine.startMatch();
+});
+
+const syncPauseUI = () => {
+  const paused = engine.togglePause();
+  ui.pauseScreen.classList.toggle('hidden', !paused);
+};
+ui.pauseBtn.addEventListener('click', syncPauseUI);
+ui.btnResume.addEventListener('click', syncPauseUI);
+ui.btnPauseRematch.addEventListener('click', () => {
+  ui.pauseScreen.classList.add('hidden');
+  engine.startMatch();
+});
+ui.btnPauseMenu.addEventListener('click', () => {
+  engine.running = false;
+  engine.paused = false;
+  ui.pauseScreen.classList.add('hidden');
+  ui.overlay.querySelector('h1').textContent = 'STICK-MAN-FIGHT';
+  ui.overlay.querySelector('.subtitle').textContent = 'Anime Clash — Choose Fighters & Mode';
+  ui.btnStart.textContent = 'START CLASH';
+  ui.overlay.classList.remove('hidden');
+});
+
 ui.btnMute.addEventListener('click', () => { audio.unlock(); audio.setMuted(!audio.muted); ui.btnMute.textContent = audio.muted ? 'SFX: OFF' : 'SFX: ON'; });
 
 const openRemap = () => { listeningAction = null; renderRemapGrid(); ui.remapModal.classList.remove('hidden'); };
@@ -224,7 +264,6 @@ ui.btnResetKeys.addEventListener('click', () => {
   syncPickerButtons();
 });
 
-// Virtual joystick matching super-battle-royale
 const joyBase = document.getElementById('joystick-base');
 const joyStick = document.getElementById('joystick-stick');
 let joyActive = false;
@@ -298,6 +337,8 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keyup', (e) => controls.onKeyUp(e.code));
 
+updateFullLabel();
+updateRotateLabel();
 engine.setCharacters(selectedP1Char, selectedP2Char);
 renderKeyStrip();
 renderRemapGrid();

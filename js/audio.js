@@ -98,6 +98,12 @@ export class SoundEngine {
     this.noiseBurst(0.24, 0.16, 800);
   }
 
+  clash() {
+    this.noiseBurst(0.28, 0.2, 1600);
+    this.tone(520, 0.24, 'triangle', 0.16, 120);
+    this.tone(980, 0.2, 'sine', 0.12, 240, 0.02);
+  }
+
   specialCharge() {
     this.tone(240, 0.26, 'sawtooth', 0.09, 960);
     this.tone(480, 0.22, 'sine', 0.08, 1320, 0.05);
