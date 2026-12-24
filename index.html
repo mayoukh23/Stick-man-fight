@@ -34,6 +34,7 @@
       </div>
 
       <div class="hud-actions">
+        <button id="btn-pad-switch" class="icon-btn" type="button" title="Switch Touch Layout">Pad: Wheel</button>
         <button id="btn-arrow-switch" class="icon-btn" type="button" title="Toggle Up/Down Arrow Role">Arrows: P2 Move</button>
         <button id="btn-controls" class="icon-btn" type="button" title="Controls & Remap">Controls</button>
         <button id="btn-pause" class="icon-btn" type="button" title="Pause">Pause</button>
@@ -82,7 +83,7 @@
           </div>
 
           <div class="picker-row">
-            <label>Controls &amp; Up/Down Switch</label>
+            <label>Controls Preset</label>
             <div class="seg" id="preset-picker">
               <button data-preset="friendly1p" class="active" type="button">1P Friendly</button>
               <button data-preset="arcade2p" type="button">2P Arcade</button>
@@ -112,13 +113,21 @@
       </div>
     </main>
 
-    <div id="touch-controls" class="touch-controls" aria-hidden="true">
-      <div class="touch-pad">
+    <div id="touch-controls" class="touch-controls mode-wheel" aria-label="Touch Controller">
+      <div class="wheel-zone">
+        <div id="stick-wheel" class="stick-wheel">
+          <div id="stick-knob" class="stick-knob"></div>
+        </div>
+        <span class="wheel-hint">Drag · ↑ Jump · ↓ Block</span>
+      </div>
+
+      <div class="touch-pad classic-only">
         <button data-act="p1Left" type="button">◀</button>
         <button data-act="p1Right" type="button">▶</button>
         <button data-act="p1Jump" type="button">▲</button>
         <button data-act="p1Block" type="button">🛡</button>
       </div>
+
       <div class="touch-actions">
         <button data-act="p1Light" type="button">J</button>
         <button data-act="p1Heavy" type="button">K</button>
