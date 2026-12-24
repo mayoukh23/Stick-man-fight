@@ -3,6 +3,7 @@ import { ACTION_LABELS, ControlsManager, formatCode } from './controls.js';
 import { GameEngine } from './engine.js';
 
 const PAD_KEY = 'stick_man_fight_br_pad_v1';
+const ROTATE_KEY = 'stick_man_fight_auto_rotate_v1';
 
 const canvas = document.getElementById('game');
 const controls = new ControlsManager();
@@ -27,6 +28,7 @@ const ui = {
   touchControls: document.getElementById('touch-controls'),
   stickWheel: document.getElementById('stick-wheel'),
   stickKnob: document.getElementById('stick-knob'),
+  btnRotateFs: document.getElementById('btn-rotate-fs'),
   btnPadSwitch: document.getElementById('btn-pad-switch'),
   btnArrowSwitch: document.getElementById('btn-arrow-switch'),
   btnStart: document.getElementById('btn-start'),
@@ -42,6 +44,85 @@ let listeningAction = null;
 let selectedP1Char = 'goku';
 let selectedP2Char = 'vegeta';
 let padMode = localStorage.getItem(PAD_KEY) === 'dpad' ? 'dpad' : 'wheel';
+let horizontalLockEnabled = localStorage.getItem(ROTATE_KEY) === '1';
+
+function isPortraitViewport() {
+  return window.innerHeight > window.innerWidth;
+}
+
+function syncRotateButton() {
+  const isFs = Boolean(document.fullscreenElement);
+  const active = horizontalLockEnabled || isFs;
+  ui.btnRotateFs.classList.toggle('active', active);
+  ui.btnRotateFs.setAttribute('aria-pressed', String(active));
+  ui.btnRotateFs.textContent = horizontalLockEnabled ? 'Land: ON' : isFs ? 'FS: ON' : 'Rotate & FS';
+}
+
+function applyFallbackOrientation() {
+  const shouldRotate = horizontalLockEnabled && isPortraitViewport();
+  document.body.classList.toggle('force-landscape', shouldRotate);
+  syncRotateButton();
+}
+
+async function enableHorizontalFullscreen() {
+  horizontalLockEnabled = true;
+  localStorage.setItem(ROTATE_KEY, '1');
+
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen();
+    }
+  } catch {
+    // Fullscreen can be blocked in embedded webviews; rotation fallback still runs.
+  }
+
+  try {
+    if (screen.orientation && typeof screen.orientation.lock === 'function') {
+      await screen.orientation.lock('landscape');
+    }
+  } catch {
+    // Fallback CSS rotation handles portrait devices that disallow orientation lock.
+  }
+
+  applyFallbackOrientation();
+}
+
+async function disableHorizontalFullscreen() {
+  horizontalLockEnabled = false;
+  localStorage.setItem(ROTATE_KEY, '0');
+  document.body.classList.remove('force-landscape');
+
+  try {
+    if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+      screen.orientation.unlock();
+    }
+  } catch {
+    // Ignore unlock errors.
+  }
+
+  try {
+    if (document.fullscreenElement && document.exitFullscreen) {
+      await document.exitFullscreen();
+    }
+  } catch {
+    // Ignore exit errors.
+  }
+
+  syncRotateButton();
+}
+
+ui.btnRotateFs.addEventListener('click', async () => {
+  audio.unlock();
+  if (horizontalLockEnabled || document.fullscreenElement) {
+    await disableHorizontalFullscreen();
+  } else {
+    await enableHorizontalFullscreen();
+  }
+});
+
+document.addEventListener('fullscreenchange', applyFallbackOrientation);
+window.addEventListener('resize', applyFallbackOrientation);
+window.addEventListener('orientationchange', applyFallbackOrientation);
 
 function applyPadMode() {
   ui.touchControls.classList.toggle('mode-wheel', padMode === 'wheel');
@@ -217,7 +298,6 @@ ui.btnResetKeys.addEventListener('click', () => {
   syncPickerButtons();
 });
 
-// Virtual wheel stick
 let wheelPointerId = null;
 const maxRadius = 32;
 
@@ -307,6 +387,7 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => controls.onKeyUp(e.code));
 
 applyPadMode();
+applyFallbackOrientation();
 engine.setCharacters(selectedP1Char, selectedP2Char);
 renderKeyStrip();
 renderRemapGrid();
