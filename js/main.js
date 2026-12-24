@@ -2,6 +2,8 @@ import { SoundEngine } from './audio.js';
 import { ACTION_LABELS, ControlsManager, formatCode } from './controls.js';
 import { GameEngine } from './engine.js';
 
+const PAD_STORAGE_KEY = 'stick_man_fight_pad_mode_v1';
+
 const canvas = document.getElementById('game');
 const controls = new ControlsManager();
 const audio = new SoundEngine();
@@ -22,6 +24,10 @@ const ui = {
   overlay: document.getElementById('overlay'),
   remapModal: document.getElementById('remap-modal'),
   remapGrid: document.getElementById('remap-grid'),
+  touchControls: document.getElementById('touch-controls'),
+  stickWheel: document.getElementById('stick-wheel'),
+  stickKnob: document.getElementById('stick-knob'),
+  btnPadSwitch: document.getElementById('btn-pad-switch'),
   btnArrowSwitch: document.getElementById('btn-arrow-switch'),
   btnStart: document.getElementById('btn-start'),
   btnPause: document.getElementById('btn-pause'),
@@ -35,6 +41,14 @@ const ui = {
 let listeningAction = null;
 let selectedP1Char = 'goku';
 let selectedP2Char = 'vegeta';
+let padMode = localStorage.getItem(PAD_STORAGE_KEY) === 'classic' ? 'classic' : 'wheel';
+
+function applyPadMode() {
+  ui.touchControls.classList.toggle('mode-wheel', padMode === 'wheel');
+  ui.touchControls.classList.toggle('mode-classic', padMode === 'classic');
+  ui.btnPadSwitch.textContent = padMode === 'wheel' ? 'Pad: Wheel' : 'Pad: Keys';
+  localStorage.setItem(PAD_STORAGE_KEY, padMode);
+}
 
 function renderRoundDots(container, wins, cls) {
   container.innerHTML = [0, 1]
@@ -48,8 +62,8 @@ function renderKeyStrip() {
     `<span>${label}: ${(codes.length ? codes : ['—']).map((c) => `<kbd>${formatCode(c)}</kbd>`).join('/')}</span>`;
   ui.keyStrip.innerHTML = [
     pill('Move', [...(b.p1Left || []).slice(0, 1), ...(b.p1Right || []).slice(0, 1)]),
-    pill('Jump', b.p1Jump),
-    pill('Block', b.p1Block),
+    pill('Jump', (b.p1Jump || []).slice(0, 2)),
+    pill('Block', (b.p1Block || []).slice(0, 2)),
     pill('Light', b.p1Light),
     pill('Heavy', b.p1Heavy),
     pill('Dash', b.p1Dash),
@@ -150,6 +164,11 @@ document.querySelectorAll('#preset-picker button').forEach((btn) => {
   });
 });
 
+ui.btnPadSwitch.addEventListener('click', () => {
+  padMode = padMode === 'wheel' ? 'classic' : 'wheel';
+  applyPadMode();
+});
+
 ui.btnArrowSwitch.addEventListener('click', () => {
   controls.toggleArrowMode();
   renderKeyStrip();
@@ -198,6 +217,61 @@ ui.btnResetKeys.addEventListener('click', () => {
   syncPickerButtons();
 });
 
+// Virtual thumbstick wheel
+let wheelPointerId = null;
+const maxRadius = 34;
+
+function clearWheelInputs() {
+  controls.setTouchAction('p1Left', false);
+  controls.setTouchAction('p1Right', false);
+  controls.setTouchAction('p1Jump', false);
+  controls.setTouchAction('p1Block', false);
+  ui.stickKnob.style.transform = 'translate(0px, 0px)';
+}
+
+function updateWheelFromClient(clientX, clientY) {
+  const rect = ui.stickWheel.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  let dx = clientX - cx;
+  let dy = clientY - cy;
+  const dist = Math.hypot(dx, dy);
+  if (dist > maxRadius) {
+    dx = (dx / dist) * maxRadius;
+    dy = (dy / dist) * maxRadius;
+  }
+  ui.stickKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+
+  const deadzone = 11;
+  controls.setTouchAction('p1Left', dx < -deadzone);
+  controls.setTouchAction('p1Right', dx > deadzone);
+  controls.setTouchAction('p1Jump', dy < -deadzone * 1.25);
+  controls.setTouchAction('p1Block', dy > deadzone * 1.25);
+}
+
+ui.stickWheel.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  audio.unlock();
+  wheelPointerId = e.pointerId;
+  ui.stickWheel.setPointerCapture(e.pointerId);
+  updateWheelFromClient(e.clientX, e.clientY);
+});
+
+ui.stickWheel.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== wheelPointerId) return;
+  e.preventDefault();
+  updateWheelFromClient(e.clientX, e.clientY);
+});
+
+const releaseWheel = (e) => {
+  if (e.pointerId !== wheelPointerId) return;
+  wheelPointerId = null;
+  clearWheelInputs();
+};
+
+ui.stickWheel.addEventListener('pointerup', releaseWheel);
+ui.stickWheel.addEventListener('pointercancel', releaseWheel);
+
 document.querySelectorAll('#touch-controls button').forEach((btn) => {
   const act = btn.dataset.act;
   const on = (e) => {
@@ -231,6 +305,7 @@ window.addEventListener('keydown', (e) => {
 
 window.addEventListener('keyup', (e) => controls.onKeyUp(e.code));
 
+applyPadMode();
 engine.setCharacters(selectedP1Char, selectedP2Char);
 renderKeyStrip();
 renderRemapGrid();
