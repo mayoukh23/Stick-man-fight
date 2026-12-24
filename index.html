@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>stick-man-fight — Dojo Duel</title>
+  <title>stick-man-fight — Battle Royale UI</title>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
@@ -21,7 +21,7 @@
       <div class="center-hud">
         <div class="round-label" id="round-label">ROUND 1</div>
         <div class="timer" id="timer">60</div>
-        <div class="mode-badge" id="mode-badge">1P · EASY</div>
+        <div class="mode-badge" id="mode-badge">AI-EASY</div>
       </div>
 
       <div class="fighter-hud p2">
@@ -34,11 +34,11 @@
       </div>
 
       <div class="hud-actions">
-        <button id="btn-pad-switch" class="icon-btn" type="button" title="Switch Touch Layout">Pad: Wheel</button>
-        <button id="btn-arrow-switch" class="icon-btn" type="button" title="Toggle Up/Down Arrow Role">Arrows: P2 Move</button>
-        <button id="btn-controls" class="icon-btn" type="button" title="Controls & Remap">Controls</button>
-        <button id="btn-pause" class="icon-btn" type="button" title="Pause">Pause</button>
-        <button id="btn-mute" class="icon-btn" type="button" title="Mute Audio">SFX: ON</button>
+        <button id="btn-pad-switch" class="icon-btn" type="button">Pad: Wheel</button>
+        <button id="btn-arrow-switch" class="icon-btn" type="button">Arrows: P2 Move</button>
+        <button id="btn-controls" class="icon-btn" type="button">Controls</button>
+        <button id="btn-pause" class="icon-btn" type="button">Pause</button>
+        <button id="btn-mute" class="icon-btn" type="button">SFX: ON</button>
       </div>
     </header>
 
@@ -49,8 +49,9 @@
 
       <div id="overlay" class="overlay">
         <div class="card">
+          <div class="card-kicker">BATTLE ROYALE HUD</div>
           <h1>STICK-MAN-FIGHT</h1>
-          <p class="subtitle">Modular ES-module anime stickman brawler</p>
+          <p class="subtitle">Dual-thumb mobile deck · Remappable PC keys · Best of 3</p>
 
           <div class="picker-row">
             <label>Mode</label>
@@ -113,26 +114,24 @@
       </div>
     </main>
 
-    <div id="touch-controls" class="touch-controls mode-wheel" aria-label="Touch Controller">
-      <div class="wheel-zone">
+    <div id="touch-controls" class="br-deck mode-wheel" aria-label="Battle Royale Controls">
+      <div class="br-left">
         <div id="stick-wheel" class="stick-wheel">
           <div id="stick-knob" class="stick-knob"></div>
         </div>
-        <span class="wheel-hint">Drag · ↑ Jump · ↓ Block</span>
+        <div class="dpad-fallback">
+          <button data-act="p1Left" class="br-mini" type="button">◀</button>
+          <button data-act="p1Right" class="br-mini" type="button">▶</button>
+          <button data-act="p1Jump" class="br-mini" type="button">▲</button>
+          <button data-act="p1Block" class="br-mini" type="button">🛡</button>
+        </div>
       </div>
 
-      <div class="touch-pad classic-only">
-        <button data-act="p1Left" type="button">◀</button>
-        <button data-act="p1Right" type="button">▶</button>
-        <button data-act="p1Jump" type="button">▲</button>
-        <button data-act="p1Block" type="button">🛡</button>
-      </div>
-
-      <div class="touch-actions">
-        <button data-act="p1Light" type="button">J</button>
-        <button data-act="p1Heavy" type="button">K</button>
-        <button data-act="p1Dash" type="button">L</button>
-        <button data-act="p1Special" type="button">SP</button>
+      <div class="br-right">
+        <button data-act="p1Special" class="br-btn br-special" type="button">SP</button>
+        <button data-act="p1Dash" class="br-btn br-dash" type="button">DASH</button>
+        <button data-act="p1Heavy" class="br-btn br-heavy" type="button">HVY</button>
+        <button data-act="p1Light" class="br-btn br-light" type="button">ATK</button>
       </div>
     </div>
   </div>
