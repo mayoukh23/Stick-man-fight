@@ -7,13 +7,14 @@ const controls = new ControlsManager();
 const audio = new SoundEngine();
 
 const ui = {
+  p1Name: document.getElementById('p1-name'),
+  p2Name: document.getElementById('p2-name'),
   p1Hp: document.getElementById('p1-hp'),
   p2Hp: document.getElementById('p2-hp'),
   p1Stamina: document.getElementById('p1-stamina'),
   p2Stamina: document.getElementById('p2-stamina'),
   p1Rounds: document.getElementById('p1-rounds'),
   p2Rounds: document.getElementById('p2-rounds'),
-  p2Name: document.getElementById('p2-name'),
   roundLabel: document.getElementById('round-label'),
   timer: document.getElementById('timer'),
   modeBadge: document.getElementById('mode-badge'),
@@ -21,6 +22,7 @@ const ui = {
   overlay: document.getElementById('overlay'),
   remapModal: document.getElementById('remap-modal'),
   remapGrid: document.getElementById('remap-grid'),
+  btnArrowSwitch: document.getElementById('btn-arrow-switch'),
   btnStart: document.getElementById('btn-start'),
   btnPause: document.getElementById('btn-pause'),
   btnMute: document.getElementById('btn-mute'),
@@ -31,6 +33,8 @@ const ui = {
 };
 
 let listeningAction = null;
+let selectedP1Char = 'goku';
+let selectedP2Char = 'vegeta';
 
 function renderRoundDots(container, wins, cls) {
   container.innerHTML = [0, 1]
@@ -49,7 +53,9 @@ function renderKeyStrip() {
     pill('Light', b.p1Light),
     pill('Heavy', b.p1Heavy),
     pill('Dash', b.p1Dash),
+    pill('Special', b.p1Special),
   ].join('');
+  ui.btnArrowSwitch.textContent = controls.arrowMode === 'p1Combat' ? 'Arrows: P1 ↑/↓' : 'Arrows: P2 Move';
 }
 
 function renderRemapGrid() {
@@ -73,6 +79,12 @@ function syncPickerButtons() {
   document.querySelectorAll('#mode-picker button').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.mode === engine.mode);
   });
+  document.querySelectorAll('#p1-char-picker button').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.char === selectedP1Char);
+  });
+  document.querySelectorAll('#p2-char-picker button').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.char === selectedP2Char);
+  });
 }
 
 const engine = new GameEngine(
@@ -80,13 +92,14 @@ const engine = new GameEngine(
   controls,
   audio,
   (hud) => {
+    ui.p1Name.textContent = hud.p1Name;
+    ui.p2Name.textContent = hud.p2Name;
     ui.p1Hp.style.width = `${hud.p1Hp}%`;
     ui.p2Hp.style.width = `${hud.p2Hp}%`;
     ui.p1Stamina.style.width = `${hud.p1Stamina}%`;
     ui.p2Stamina.style.width = `${hud.p2Stamina}%`;
     ui.roundLabel.textContent = `ROUND ${hud.round}`;
     ui.timer.textContent = String(hud.timer);
-    ui.p2Name.textContent = hud.p2Name;
     ui.modeBadge.textContent = hud.mode.toUpperCase();
     ui.btnPause.textContent = hud.paused ? 'Resume' : 'Pause';
     renderRoundDots(ui.p1Rounds, hud.p1Wins, 'p1');
@@ -94,7 +107,7 @@ const engine = new GameEngine(
   },
   (headline) => {
     ui.overlay.querySelector('h1').textContent = headline;
-    ui.overlay.querySelector('.subtitle').textContent = 'Best of 3 complete — play again or switch modes.';
+    ui.overlay.querySelector('.subtitle').textContent = 'Best of 3 complete — play again or switch fighters.';
     ui.btnStart.textContent = 'Rematch';
     ui.overlay.classList.remove('hidden');
   }
@@ -112,6 +125,22 @@ document.querySelectorAll('#mode-picker button').forEach((btn) => {
   });
 });
 
+document.querySelectorAll('#p1-char-picker button').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    selectedP1Char = btn.dataset.char;
+    engine.setCharacters(selectedP1Char, selectedP2Char);
+    syncPickerButtons();
+  });
+});
+
+document.querySelectorAll('#p2-char-picker button').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    selectedP2Char = btn.dataset.char;
+    engine.setCharacters(selectedP1Char, selectedP2Char);
+    syncPickerButtons();
+  });
+});
+
 document.querySelectorAll('#preset-picker button').forEach((btn) => {
   btn.addEventListener('click', () => {
     controls.applyPreset(btn.dataset.preset);
@@ -121,8 +150,15 @@ document.querySelectorAll('#preset-picker button').forEach((btn) => {
   });
 });
 
+ui.btnArrowSwitch.addEventListener('click', () => {
+  controls.toggleArrowMode();
+  renderKeyStrip();
+  renderRemapGrid();
+});
+
 ui.btnStart.addEventListener('click', () => {
   audio.unlock();
+  engine.setCharacters(selectedP1Char, selectedP2Char);
   ui.overlay.classList.add('hidden');
   engine.startMatch();
 });
@@ -195,6 +231,7 @@ window.addEventListener('keydown', (e) => {
 
 window.addEventListener('keyup', (e) => controls.onKeyUp(e.code));
 
+engine.setCharacters(selectedP1Char, selectedP2Char);
 renderKeyStrip();
 renderRemapGrid();
 syncPickerButtons();
