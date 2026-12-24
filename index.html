@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>stick-man-fight — Dojo Duel</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="hud">
+      <div class="fighter-hud p1">
+        <div class="hud-top">
+          <span class="name">P1 · CRIMSON</span>
+          <div class="rounds" id="p1-rounds"></div>
+        </div>
+        <div class="hp-bar"><div class="hp-fill" id="p1-hp"></div></div>
+        <div class="stamina-bar"><div class="stamina-fill" id="p1-stamina"></div></div>
+      </div>
+
+      <div class="center-hud">
+        <div class="round-label" id="round-label">ROUND 1</div>
+        <div class="timer" id="timer">60</div>
+        <div class="mode-badge" id="mode-badge">1P · EASY</div>
+      </div>
+
+      <div class="fighter-hud p2">
+        <div class="hud-top">
+          <div class="rounds" id="p2-rounds"></div>
+          <span class="name" id="p2-name">AI · COBALT</span>
+        </div>
+        <div class="hp-bar"><div class="hp-fill" id="p2-hp"></div></div>
+        <div class="stamina-bar"><div class="stamina-fill" id="p2-stamina"></div></div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-controls" class="icon-btn" type="button" title="Controls & Remap">Controls</button>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause">Pause</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Mute Audio">SFX: ON</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="game" width="960" height="540"></canvas>
+
+      <div class="key-strip" id="key-strip"></div>
+
+      <div id="overlay" class="overlay">
+        <div class="card">
+          <h1>STICK-MAN-FIGHT</h1>
+          <p class="subtitle">Modular ES-module arcade brawler for GitHub Pages</p>
+
+          <div class="picker-row">
+            <label>Mode</label>
+            <div class="seg" id="mode-picker">
+              <button data-mode="ai-easy" class="active" type="button">1P Easy</button>
+              <button data-mode="ai-med" type="button">1P Medium</button>
+              <button data-mode="ai-hard" type="button">1P Hard</button>
+              <button data-mode="2p" type="button">2P Local</button>
+            </div>
+          </div>
+
+          <div class="picker-row">
+            <label>Controls</label>
+            <div class="seg" id="preset-picker">
+              <button data-preset="friendly1p" class="active" type="button">1P Friendly</button>
+              <button data-preset="arcade2p" type="button">2P Arcade</button>
+              <button data-preset="custom" type="button">Custom</button>
+            </div>
+          </div>
+
+          <div class="overlay-actions">
+            <button id="btn-start" class="primary-btn" type="button">Start Match</button>
+            <button id="btn-open-remap" class="secondary-btn" type="button">Customize Keys</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="remap-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="remap-title">
+        <div class="card modal-card">
+          <div class="modal-head">
+            <h2 id="remap-title">Controls &amp; Key Remap</h2>
+            <button id="btn-close-remap" class="icon-btn" type="button">Close</button>
+          </div>
+          <p class="hint">Click any key slot, then press a new key. Saved automatically in your browser.</p>
+          <div id="remap-grid" class="remap-grid"></div>
+          <div class="overlay-actions">
+            <button id="btn-reset-keys" class="secondary-btn" type="button">Reset Default</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <div id="touch-controls" class="touch-controls" aria-hidden="true">
+      <div class="touch-pad">
+        <button data-act="p1Left" type="button">◀</button>
+        <button data-act="p1Right" type="button">▶</button>
+        <button data-act="p1Jump" type="button">▲</button>
+        <button data-act="p1Block" type="button">🛡</button>
+      </div>
+      <div class="touch-actions">
+        <button data-act="p1Light" type="button">J</button>
+        <button data-act="p1Heavy" type="button">K</button>
+        <button data-act="p1Dash" type="button">L</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
