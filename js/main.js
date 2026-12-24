@@ -1,6 +1,6 @@
-import { SoundEngine } from './audio.js';
-import { ACTION_LABELS, ControlsManager, formatCode } from './controls.js';
-import { GameEngine } from './engine.js';
+import { SoundEngine } from './audio.js?v=3';
+import { ACTION_LABELS, ControlsManager, formatCode } from './controls.js?v=3';
+import { GameEngine } from './engine.js?v=3';
 
 const PAD_KEY = 'stick_man_fight_br_pad_v1';
 const ROTATE_KEY = 'stick_man_fight_auto_rotate_v1';
@@ -67,23 +67,16 @@ function applyFallbackOrientation() {
 async function enableHorizontalFullscreen() {
   horizontalLockEnabled = true;
   localStorage.setItem(ROTATE_KEY, '1');
-
   try {
     if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
       await document.documentElement.requestFullscreen();
     }
-  } catch {
-    // Fullscreen can be blocked in embedded webviews; rotation fallback still runs.
-  }
-
+  } catch {}
   try {
     if (screen.orientation && typeof screen.orientation.lock === 'function') {
       await screen.orientation.lock('landscape');
     }
-  } catch {
-    // Fallback CSS rotation handles portrait devices that disallow orientation lock.
-  }
-
+  } catch {}
   applyFallbackOrientation();
 }
 
@@ -91,23 +84,16 @@ async function disableHorizontalFullscreen() {
   horizontalLockEnabled = false;
   localStorage.setItem(ROTATE_KEY, '0');
   document.body.classList.remove('force-landscape');
-
   try {
     if (screen.orientation && typeof screen.orientation.unlock === 'function') {
       screen.orientation.unlock();
     }
-  } catch {
-    // Ignore unlock errors.
-  }
-
+  } catch {}
   try {
     if (document.fullscreenElement && document.exitFullscreen) {
       await document.exitFullscreen();
     }
-  } catch {
-    // Ignore exit errors.
-  }
-
+  } catch {}
   syncRotateButton();
 }
 
@@ -132,9 +118,7 @@ function applyPadMode() {
 }
 
 function renderRoundDots(container, wins, cls) {
-  container.innerHTML = [0, 1]
-    .map((i) => `<span class="round-dot ${i < wins ? `won ${cls}` : ''}"></span>`)
-    .join('');
+  container.innerHTML = [0, 1].map((i) => `<span class="round-dot ${i < wins ? `won ${cls}` : ''}"></span>`).join('');
 }
 
 function renderKeyStrip() {
@@ -158,28 +142,15 @@ function renderRemapGrid() {
     const codes = controls.bindings[action] || [];
     const text = codes.length ? codes.map(formatCode).join(' / ') : '—';
     const listening = listeningAction === action ? 'listening' : '';
-    return `
-      <div class="remap-item">
-        <span>${label}</span>
-        <button class="remap-key ${listening}" data-action="${action}" type="button">${text}</button>
-      </div>
-    `;
+    return `<div class="remap-item"><span>${label}</span><button class="remap-key ${listening}" data-action="${action}" type="button">${text}</button></div>`;
   }).join('');
 }
 
 function syncPickerButtons() {
-  document.querySelectorAll('#preset-picker button').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.preset === controls.preset);
-  });
-  document.querySelectorAll('#mode-picker button').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.mode === engine.mode);
-  });
-  document.querySelectorAll('#p1-char-picker button').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.char === selectedP1Char);
-  });
-  document.querySelectorAll('#p2-char-picker button').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.char === selectedP2Char);
-  });
+  document.querySelectorAll('#preset-picker button').forEach((btn) => btn.classList.toggle('active', btn.dataset.preset === controls.preset));
+  document.querySelectorAll('#mode-picker button').forEach((btn) => btn.classList.toggle('active', btn.dataset.mode === engine.mode));
+  document.querySelectorAll('#p1-char-picker button').forEach((btn) => btn.classList.toggle('active', btn.dataset.char === selectedP1Char));
+  document.querySelectorAll('#p2-char-picker button').forEach((btn) => btn.classList.toggle('active', btn.dataset.char === selectedP2Char));
 }
 
 const engine = new GameEngine(
