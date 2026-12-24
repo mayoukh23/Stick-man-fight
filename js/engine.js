@@ -13,8 +13,8 @@ export class GameEngine {
     this.height = canvas.height;
     this.groundY = this.height - 76;
 
-    this.p1 = new Fighter({ id: 'p1', name: 'P1 · CRIMSON', color: '#ef4444', x: 260, groundY: this.groundY, facing: 1 });
-    this.p2 = new Fighter({ id: 'p2', name: 'AI · COBALT', color: '#3b82f6', x: 700, groundY: this.groundY, facing: -1 });
+    this.p1 = new Fighter({ id: 'p1', name: 'P1 · GOKU', characterId: 'goku', x: 260, groundY: this.groundY, facing: 1 });
+    this.p2 = new Fighter({ id: 'p2', name: 'AI · VEGETA', characterId: 'vegeta', x: 700, groundY: this.groundY, facing: -1 });
 
     this.mode = 'ai-easy';
     this.paused = false;
@@ -28,6 +28,7 @@ export class GameEngine {
     this.hitstop = 0;
     this.shake = 0;
     this.particles = [];
+    this.projectiles = [];
     this.aiDecisionTimer = 0;
     this.aiIntent = { move: 0, block: false };
     this.lastTime = 0;
@@ -35,7 +36,17 @@ export class GameEngine {
 
   setMode(mode) {
     this.mode = mode;
-    this.p2.name = mode === '2p' ? 'P2 · COBALT' : `AI · ${mode.replace('ai-', '').toUpperCase()}`;
+    this.setCharacters(this.p1.characterId, this.p2.characterId);
+  }
+
+  setCharacters(p1Char, p2Char) {
+    this.p1.setCharacter(p1Char);
+    this.p2.setCharacter(p2Char);
+    this.p1.name = `P1 · ${this.p1.charDef.label.toUpperCase()}`;
+    this.p2.name =
+      this.mode === '2p'
+        ? `P2 · ${this.p2.charDef.label.toUpperCase()}`
+        : `AI · ${this.p2.charDef.label.toUpperCase()}`;
   }
 
   startMatch() {
@@ -51,6 +62,7 @@ export class GameEngine {
     this.roundTimer = 60;
     this.hitstop = 0;
     this.particles = [];
+    this.projectiles = [];
     this.p1.reset(260, 1);
     this.p2.reset(700, -1);
   }
@@ -75,11 +87,38 @@ export class GameEngine {
     }
   }
 
+  triggerSpecial(attacker, defender) {
+    const cfg = attacker.trySpecial(this.audio);
+    if (!cfg) return;
+
+    const originX = attacker.x + attacker.facing * 38;
+    const originY = attacker.y - 68;
+    this.projectiles.push({
+      id: `${attacker.id}-${performance.now()}-${Math.random()}`,
+      owner: attacker,
+      defender,
+      type: cfg.type,
+      x: originX,
+      y: originY,
+      vx: cfg.type === 'orb' ? attacker.facing * cfg.speed : 0,
+      facing: attacker.facing,
+      width: cfg.type === 'beam' ? cfg.width : cfg.radius * 2,
+      radius: cfg.type === 'beam' ? cfg.width * 0.5 : cfg.radius,
+      damage: cfg.damage,
+      knockback: cfg.knockback,
+      color: cfg.color,
+      core: cfg.core,
+      life: cfg.duration,
+      maxLife: cfg.duration,
+      hitDone: false,
+    });
+  }
+
   applyPlayerInput(dt) {
     const moveDir = (this.controls.isActive('p1Right') ? 1 : 0) - (this.controls.isActive('p1Left') ? 1 : 0);
-    this.p1.blocking = this.controls.isActive('p1Block') && this.p1.grounded && !this.p1.attack;
+    this.p1.blocking = this.controls.isActive('p1Block') && this.p1.grounded && !this.p1.attack && !this.p1.specialState;
 
-    if (this.p1.hitstun <= 0 && !this.p1.blocking) {
+    if (this.p1.hitstun <= 0 && !this.p1.blocking && !this.p1.specialState) {
       this.p1.vx += moveDir * 1950 * dt;
       if (Math.abs(this.p1.vx) > 310 && this.p1.dashCooldown <= 0.3) {
         this.p1.vx = Math.sign(this.p1.vx) * 310;
@@ -90,11 +129,12 @@ export class GameEngine {
     if (this.controls.isActive('p1Dash')) this.p1.tryDash(moveDir || this.p1.facing, this.audio);
     if (this.controls.isActive('p1Light')) this.p1.tryAttack('light', this.audio);
     if (this.controls.isActive('p1Heavy')) this.p1.tryAttack('heavy', this.audio);
+    if (this.controls.isActive('p1Special')) this.triggerSpecial(this.p1, this.p2);
 
     if (this.mode === '2p') {
       const p2Dir = (this.controls.isActive('p2Right') ? 1 : 0) - (this.controls.isActive('p2Left') ? 1 : 0);
-      this.p2.blocking = this.controls.isActive('p2Block') && this.p2.grounded && !this.p2.attack;
-      if (this.p2.hitstun <= 0 && !this.p2.blocking) {
+      this.p2.blocking = this.controls.isActive('p2Block') && this.p2.grounded && !this.p2.attack && !this.p2.specialState;
+      if (this.p2.hitstun <= 0 && !this.p2.blocking && !this.p2.specialState) {
         this.p2.vx += p2Dir * 1950 * dt;
         if (Math.abs(this.p2.vx) > 310 && this.p2.dashCooldown <= 0.3) {
           this.p2.vx = Math.sign(this.p2.vx) * 310;
@@ -104,6 +144,7 @@ export class GameEngine {
       if (this.controls.isActive('p2Dash')) this.p2.tryDash(p2Dir || this.p2.facing, this.audio);
       if (this.controls.isActive('p2Light')) this.p2.tryAttack('light', this.audio);
       if (this.controls.isActive('p2Heavy')) this.p2.tryAttack('heavy', this.audio);
+      if (this.controls.isActive('p2Special')) this.triggerSpecial(this.p2, this.p1);
     } else {
       this.updateAI(dt);
     }
@@ -114,24 +155,26 @@ export class GameEngine {
     const dist = this.p1.x - this.p2.x;
     const absDist = Math.abs(dist);
     const cfg = {
-      'ai-easy': { interval: 0.45, speed: 1200, heavyChance: 0.12, blockChance: 0.15 },
-      'ai-med': { interval: 0.26, speed: 1650, heavyChance: 0.28, blockChance: 0.42 },
-      'ai-hard': { interval: 0.14, speed: 2050, heavyChance: 0.36, blockChance: 0.68 },
+      'ai-easy': { interval: 0.45, speed: 1200, heavyChance: 0.12, blockChance: 0.15, specialChance: 0.08 },
+      'ai-med': { interval: 0.26, speed: 1650, heavyChance: 0.28, blockChance: 0.42, specialChance: 0.2 },
+      'ai-hard': { interval: 0.14, speed: 2050, heavyChance: 0.36, blockChance: 0.68, specialChance: 0.35 },
     }[this.mode];
 
     if (this.aiDecisionTimer <= 0) {
       this.aiDecisionTimer = cfg.interval;
       this.aiIntent.move = absDist > 90 ? Math.sign(dist) : 0;
-      this.aiIntent.block = Boolean(this.p1.attack) && Math.random() < cfg.blockChance;
-      if (absDist < 84 && Math.random() < 0.72) {
+      this.aiIntent.block = Boolean(this.p1.attack || this.p1.specialState) && Math.random() < cfg.blockChance;
+      if (absDist > 210 && this.p2.stamina >= this.p2.charDef.special.cost && Math.random() < cfg.specialChance) {
+        this.triggerSpecial(this.p2, this.p1);
+      } else if (absDist < 84 && Math.random() < 0.72) {
         this.p2.tryAttack(Math.random() < cfg.heavyChance ? 'heavy' : 'light', this.audio);
       } else if (absDist > 260 && Math.random() < 0.25) {
         this.p2.tryDash(Math.sign(dist), this.audio);
       }
     }
 
-    this.p2.blocking = this.aiIntent.block && this.p2.grounded && !this.p2.attack;
-    if (this.p2.hitstun <= 0 && !this.p2.blocking) {
+    this.p2.blocking = this.aiIntent.block && this.p2.grounded && !this.p2.attack && !this.p2.specialState;
+    if (this.p2.hitstun <= 0 && !this.p2.blocking && !this.p2.specialState) {
       this.p2.vx += this.aiIntent.move * cfg.speed * dt;
       if (Math.abs(this.p2.vx) > 290 && this.p2.dashCooldown <= 0.3) {
         this.p2.vx = Math.sign(this.p2.vx) * 290;
@@ -168,6 +211,39 @@ export class GameEngine {
     }
   }
 
+  updateProjectiles(dt) {
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      const p = this.projectiles[i];
+      p.life -= dt;
+      p.x += p.vx * dt;
+
+      const def = p.defender;
+      let hit = false;
+      if (p.type === 'beam') {
+        const inFront = p.facing > 0 ? def.x >= p.x - 16 : def.x <= p.x + 16;
+        hit = inFront && Math.abs(def.y - 58 - p.y) < p.radius + 38;
+      } else {
+        hit = Math.hypot(def.x - p.x, def.y - 58 - p.y) < p.radius + 26;
+      }
+
+      if (hit && !p.hitDone && def.invuln <= 0) {
+        p.hitDone = true;
+        const blocked = def.blocking && def.facing !== p.facing;
+        def.hp = Math.max(0, def.hp - (blocked ? p.damage * 0.28 : p.damage));
+        def.hitstun = blocked ? 0.14 : 0.38;
+        def.vx = p.facing * (blocked ? p.knockback * 0.45 : p.knockback);
+        this.hitstop = 0.1;
+        this.shake = 16;
+        this.audio.hit(true);
+        this.spawnSparks(def.x, def.y - 58, p.core, 22);
+      }
+
+      if (p.life <= 0 || p.x < -120 || p.x > this.width + 120) {
+        this.projectiles.splice(i, 1);
+      }
+    }
+  }
+
   finishRound(winnerId) {
     this.audio.ko();
     if (winnerId === 'p1') this.p1Wins++;
@@ -175,7 +251,7 @@ export class GameEngine {
 
     if (this.p1Wins >= this.roundsToWin || this.p2Wins >= this.roundsToWin) {
       this.running = false;
-      this.onMatchEnd(this.p1Wins > this.p2Wins ? 'P1 · CRIMSON WINS!' : `${this.p2.name} WINS!`);
+      this.onMatchEnd(this.p1Wins > this.p2Wins ? `${this.p1.name} WINS!` : `${this.p2.name} WINS!`);
       return;
     }
 
@@ -195,7 +271,7 @@ export class GameEngine {
         this.roundTimer = Math.max(0, this.roundTimer - rawDt);
         this.applyPlayerInput(rawDt);
 
-        if (!this.p1.attack && !this.p2.attack) {
+        if (!this.p1.attack && !this.p2.attack && !this.p1.specialState && !this.p2.specialState) {
           this.p1.facing = this.p2.x >= this.p1.x ? 1 : -1;
           this.p2.facing = this.p1.x >= this.p2.x ? 1 : -1;
         }
@@ -204,10 +280,10 @@ export class GameEngine {
         this.p2.update(rawDt, 44, this.width - 44);
         this.resolveCombat(this.p1, this.p2);
         this.resolveCombat(this.p2, this.p1);
+        this.updateProjectiles(rawDt);
 
         if (this.p1.hp <= 0 || this.p2.hp <= 0 || this.roundTimer <= 0) {
-          const winner =
-            this.p1.hp === this.p2.hp ? null : this.p1.hp > this.p2.hp ? 'p1' : 'p2';
+          const winner = this.p1.hp === this.p2.hp ? null : this.p1.hp > this.p2.hp ? 'p1' : 'p2';
           this.finishRound(winner);
         }
       }
@@ -225,6 +301,8 @@ export class GameEngine {
     this.shake = Math.max(0, this.shake - rawDt * 38);
     this.render();
     this.onHudUpdate({
+      p1Name: this.p1.name,
+      p2Name: this.p2.name,
       p1Hp: this.p1.hp,
       p2Hp: this.p2.hp,
       p1Stamina: this.p1.stamina,
@@ -233,7 +311,6 @@ export class GameEngine {
       p2Wins: this.p2Wins,
       round: this.round,
       timer: Math.ceil(this.roundTimer),
-      p2Name: this.p2.name,
       mode: this.mode,
       paused: this.paused,
     });
@@ -248,14 +325,12 @@ export class GameEngine {
       ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
     }
 
-    // Arena backdrop
     const grad = ctx.createLinearGradient(0, 0, 0, this.height);
     grad.addColorStop(0, '#131b2e');
     grad.addColorStop(1, '#0b0f18');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, this.width, this.height);
 
-    // Dojo floor
     ctx.fillStyle = '#1d2638';
     ctx.fillRect(0, this.groundY, this.width, this.height - this.groundY);
     ctx.strokeStyle = '#38bdf8';
@@ -267,6 +342,29 @@ export class GameEngine {
 
     this.p1.draw(ctx);
     this.p2.draw(ctx);
+
+    for (const p of this.projectiles) {
+      ctx.save();
+      if (p.type === 'beam') {
+        const endX = p.facing > 0 ? this.width : 0;
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = 0.72;
+        ctx.fillRect(Math.min(p.x, endX), p.y - p.radius, Math.abs(endX - p.x), p.radius * 2);
+        ctx.fillStyle = p.core;
+        ctx.globalAlpha = 0.95;
+        ctx.fillRect(Math.min(p.x, endX), p.y - p.radius * 0.45, Math.abs(endX - p.x), p.radius * 0.9);
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = p.core;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
 
     for (const pt of this.particles) {
       ctx.fillStyle = pt.color;
