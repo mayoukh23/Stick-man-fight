@@ -2,141 +2,152 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>stick-man-fight — Battle Royale UI</title>
-  <link rel="stylesheet" href="css/styles.css?v=3" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1020" />
+  <title>stick-man-fight — Anime Clash</title>
+  <link rel="stylesheet" href="css/styles.css?v=5" />
 </head>
 <body>
-  <div id="app">
-    <header class="hud">
-      <div class="fighter-hud p1">
-        <div class="hud-top">
-          <span class="name" id="p1-name">P1 · GOKU</span>
-          <div class="rounds" id="p1-rounds"></div>
+  <div id="game-root">
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <!-- Display controls (menu + match) -->
+    <div id="display-controls" role="group" aria-label="Screen display controls">
+      <button id="fullscreen-btn" class="display-control-btn" type="button" title="Toggle full screen">
+        <span class="display-control-icon" aria-hidden="true">⛶</span>
+        <span id="fullscreen-label">FULLSCREEN</span>
+      </button>
+      <button id="orientation-btn" class="display-control-btn orientation-control" type="button" title="Switch auto rotate / landscape lock">
+        <span class="display-control-icon" aria-hidden="true">↻</span>
+        <span id="orientation-label">AUTO ROTATE</span>
+      </button>
+    </div>
+    <div id="display-toast" role="status" aria-live="polite"></div>
+
+    <!-- HUD -->
+    <div id="hud">
+      <div class="hud-top">
+        <div class="fighter-hud left">
+          <div class="hud-name-row">
+            <span class="hud-name" id="p1-name">P1 · GOKU</span>
+            <div class="rounds" id="p1-rounds"></div>
+          </div>
+          <div class="bar-wrap hp"><div class="bar-fill" id="p1-hp"></div></div>
+          <div class="bar-wrap guard"><div class="bar-fill" id="p1-guard"></div></div>
+          <div class="bar-wrap super"><div class="bar-fill" id="p1-super"></div></div>
         </div>
-        <div class="hp-bar"><div class="hp-fill" id="p1-hp"></div></div>
-        <div class="stamina-bar"><div class="stamina-fill" id="p1-stamina"></div></div>
-      </div>
 
-      <div class="center-hud">
-        <div class="round-label" id="round-label">ROUND 1</div>
-        <div class="timer" id="timer">60</div>
-        <div class="mode-badge" id="mode-badge">AI-EASY</div>
-      </div>
-
-      <div class="fighter-hud p2">
-        <div class="hud-top">
-          <div class="rounds" id="p2-rounds"></div>
-          <span class="name" id="p2-name">AI · VEGETA</span>
+        <div class="round-box">
+          <div id="timer">60</div>
+          <div id="round-label">ROUND 1</div>
+          <div id="mode-badge">AI-EASY</div>
         </div>
-        <div class="hp-bar"><div class="hp-fill" id="p2-hp"></div></div>
-        <div class="stamina-bar"><div class="stamina-fill" id="p2-stamina"></div></div>
+
+        <div class="fighter-hud right">
+          <div class="hud-name-row">
+            <div class="rounds" id="p2-rounds"></div>
+            <span class="hud-name" id="p2-name">AI · VEGETA</span>
+          </div>
+          <div class="bar-wrap hp"><div class="bar-fill" id="p2-hp"></div></div>
+          <div class="bar-wrap guard"><div class="bar-fill" id="p2-guard"></div></div>
+          <div class="bar-wrap super"><div class="bar-fill" id="p2-super"></div></div>
+        </div>
       </div>
 
-      <div class="hud-actions">
-        <button id="btn-rotate-fs" class="icon-btn" type="button" aria-pressed="false">Rotate &amp; FS</button>
-        <button id="btn-pad-switch" class="icon-btn" type="button">Pad: Wheel</button>
-        <button id="btn-arrow-switch" class="icon-btn" type="button">Arrows: P2 Move</button>
-        <button id="btn-controls" class="icon-btn" type="button">Controls</button>
-        <button id="btn-pause" class="icon-btn" type="button">Pause</button>
-        <button id="btn-mute" class="icon-btn" type="button">SFX: ON</button>
+      <div class="hud-sub-actions">
+        <button id="btn-arrow-switch" class="mini-pill" type="button">Arrows: P2</button>
+        <button id="btn-controls" class="mini-pill" type="button">Keys</button>
+        <button id="btn-mute" class="mini-pill" type="button">SFX: ON</button>
       </div>
-    </header>
 
-    <main class="stage-wrap">
-      <canvas id="game" width="960" height="540"></canvas>
-
+      <button id="pause-btn" type="button" title="Pause">II</button>
       <div class="key-strip" id="key-strip"></div>
 
-      <div id="overlay" class="overlay">
-        <div class="card">
-          <div class="card-kicker">BATTLE ROYALE HUD</div>
-          <h1>STICK-MAN-FIGHT</h1>
-          <p class="subtitle">Dual-thumb mobile deck · Auto-rotate landscape · Remappable keys</p>
-
-          <div class="picker-row">
-            <label>Mode</label>
-            <div class="seg" id="mode-picker">
-              <button data-mode="ai-easy" class="active" type="button">1P Easy</button>
-              <button data-mode="ai-med" type="button">1P Medium</button>
-              <button data-mode="ai-hard" type="button">1P Hard</button>
-              <button data-mode="2p" type="button">2P Local</button>
-            </div>
+      <!-- Super Battle Royale Touch Controls -->
+      <div id="touch-controls">
+        <div id="joystick-zone">
+          <div id="joystick-base">
+            <div id="joystick-stick"></div>
           </div>
-
-          <div class="picker-row">
-            <label>P1 Fighter</label>
-            <div class="seg" id="p1-char-picker">
-              <button data-char="goku" class="active" type="button">Goku</button>
-              <button data-char="vegeta" type="button">Vegeta</button>
-              <button data-char="naruto" type="button">Naruto</button>
-              <button data-char="gojo" type="button">Gojo</button>
-            </div>
-          </div>
-
-          <div class="picker-row">
-            <label>P2 / AI Fighter</label>
-            <div class="seg" id="p2-char-picker">
-              <button data-char="goku" type="button">Goku</button>
-              <button data-char="vegeta" class="active" type="button">Vegeta</button>
-              <button data-char="naruto" type="button">Naruto</button>
-              <button data-char="gojo" type="button">Gojo</button>
-            </div>
-          </div>
-
-          <div class="picker-row">
-            <label>Controls Preset</label>
-            <div class="seg" id="preset-picker">
-              <button data-preset="friendly1p" class="active" type="button">1P Friendly</button>
-              <button data-preset="arcade2p" type="button">2P Arcade</button>
-              <button data-preset="custom" type="button">Custom</button>
-            </div>
-          </div>
-
-          <div class="overlay-actions">
-            <button id="btn-start" class="primary-btn" type="button">Start Match</button>
-            <button id="btn-open-remap" class="secondary-btn" type="button">Customize Keys</button>
-          </div>
+        </div>
+        <div id="action-pad">
+          <button class="act-btn" data-action="block" type="button">BLK</button>
+          <button class="act-btn" data-action="dash" type="button">DSH</button>
+          <button class="act-btn" data-action="punch" type="button">PNC</button>
+          <button class="act-btn" data-action="kick" type="button">KCK</button>
+          <button class="act-btn super-btn" data-action="super" type="button">ULT</button>
         </div>
       </div>
+    </div>
 
-      <div id="remap-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="remap-title">
-        <div class="card modal-card">
-          <div class="modal-head">
-            <h2 id="remap-title">Controls &amp; Key Remap</h2>
-            <button id="btn-close-remap" class="icon-btn" type="button">Close</button>
+    <!-- Start / Rematch Overlay -->
+    <div id="overlay" class="overlay">
+      <div class="panel">
+        <h1>STICK-MAN-FIGHT</h1>
+        <p class="subtitle">Anime Clash — Choose Fighters &amp; Mode</p>
+
+        <div class="picker-row">
+          <label>Mode</label>
+          <div class="seg" id="mode-picker">
+            <button data-mode="ai-easy" class="active" type="button">1P Easy</button>
+            <button data-mode="ai-med" type="button">1P Medium</button>
+            <button data-mode="ai-hard" type="button">1P Hard</button>
+            <button data-mode="2p" type="button">2P Local</button>
           </div>
-          <p class="hint">Click any key slot, then press a new key. Saved automatically in your browser.</p>
-          <div id="remap-grid" class="remap-grid"></div>
-          <div class="overlay-actions">
-            <button id="btn-reset-keys" class="secondary-btn" type="button">Reset Default</button>
+        </div>
+
+        <div class="picker-row">
+          <label>P1 Fighter</label>
+          <div class="seg" id="p1-char-picker">
+            <button data-char="goku" class="active" type="button">Goku</button>
+            <button data-char="vegeta" type="button">Vegeta</button>
+            <button data-char="naruto" type="button">Naruto</button>
+            <button data-char="gojo" type="button">Gojo</button>
           </div>
+        </div>
+
+        <div class="picker-row">
+          <label>P2 / AI Fighter</label>
+          <div class="seg" id="p2-char-picker">
+            <button data-char="goku" type="button">Goku</button>
+            <button data-char="vegeta" class="active" type="button">Vegeta</button>
+            <button data-char="naruto" type="button">Naruto</button>
+            <button data-char="gojo" type="button">Gojo</button>
+          </div>
+        </div>
+
+        <div class="picker-row">
+          <label>Controls Preset</label>
+          <div class="seg" id="preset-picker">
+            <button data-preset="friendly1p" class="active" type="button">1P Friendly</button>
+            <button data-preset="arcade2p" type="button">2P Arcade</button>
+            <button data-preset="custom" type="button">Custom</button>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="btn-start" class="primary-btn" type="button">START CLASH</button>
+          <button id="btn-open-remap" class="secondary-btn" type="button">CUSTOMIZE KEYS</button>
         </div>
       </div>
-    </main>
+    </div>
 
-    <div id="touch-controls" class="br-deck mode-wheel" aria-label="Battle Royale Controls">
-      <div class="br-left">
-        <div id="stick-wheel" class="stick-wheel">
-          <div id="stick-knob" class="stick-knob"></div>
+    <!-- Key Remap Modal -->
+    <div id="remap-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="remap-title">
+      <div class="panel">
+        <div class="modal-head">
+          <h2 id="remap-title">Controls &amp; Key Remap</h2>
+          <button id="btn-close-remap" class="secondary-btn" type="button">CLOSE</button>
         </div>
-        <div class="dpad-fallback">
-          <button data-act="p1Left" class="br-mini" type="button">◀</button>
-          <button data-act="p1Right" class="br-mini" type="button">▶</button>
-          <button data-act="p1Jump" class="br-mini" type="button">▲</button>
-          <button data-act="p1Block" class="br-mini" type="button">🛡</button>
+        <p class="subtitle">Click a key slot, then press any key. Saved automatically.</p>
+        <div id="remap-grid" class="remap-grid"></div>
+        <div class="btn-row">
+          <button id="btn-reset-keys" class="secondary-btn" type="button">RESET DEFAULT</button>
         </div>
-      </div>
-
-      <div class="br-right">
-        <button data-act="p1Special" class="br-btn br-special" type="button">SP</button>
-        <button data-act="p1Dash" class="br-btn br-dash" type="button">DASH</button>
-        <button data-act="p1Heavy" class="br-btn br-heavy" type="button">HVY</button>
-        <button data-act="p1Light" class="br-btn br-light" type="button">ATK</button>
       </div>
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=3"></script>
+  <script type="module" src="js/main.js?v=5"></script>
 </body>
 </html>
