@@ -2,7 +2,7 @@ import { SoundEngine } from './audio.js';
 import { ACTION_LABELS, ControlsManager, formatCode } from './controls.js';
 import { GameEngine } from './engine.js';
 
-const PAD_STORAGE_KEY = 'stick_man_fight_pad_mode_v1';
+const PAD_KEY = 'stick_man_fight_br_pad_v1';
 
 const canvas = document.getElementById('game');
 const controls = new ControlsManager();
@@ -41,13 +41,13 @@ const ui = {
 let listeningAction = null;
 let selectedP1Char = 'goku';
 let selectedP2Char = 'vegeta';
-let padMode = localStorage.getItem(PAD_STORAGE_KEY) === 'classic' ? 'classic' : 'wheel';
+let padMode = localStorage.getItem(PAD_KEY) === 'dpad' ? 'dpad' : 'wheel';
 
 function applyPadMode() {
   ui.touchControls.classList.toggle('mode-wheel', padMode === 'wheel');
-  ui.touchControls.classList.toggle('mode-classic', padMode === 'classic');
-  ui.btnPadSwitch.textContent = padMode === 'wheel' ? 'Pad: Wheel' : 'Pad: Keys';
-  localStorage.setItem(PAD_STORAGE_KEY, padMode);
+  ui.touchControls.classList.toggle('mode-dpad', padMode === 'dpad');
+  ui.btnPadSwitch.textContent = padMode === 'wheel' ? 'Pad: Wheel' : 'Pad: D-Pad';
+  localStorage.setItem(PAD_KEY, padMode);
 }
 
 function renderRoundDots(container, wins, cls) {
@@ -165,7 +165,7 @@ document.querySelectorAll('#preset-picker button').forEach((btn) => {
 });
 
 ui.btnPadSwitch.addEventListener('click', () => {
-  padMode = padMode === 'wheel' ? 'classic' : 'wheel';
+  padMode = padMode === 'wheel' ? 'dpad' : 'wheel';
   applyPadMode();
 });
 
@@ -217,11 +217,11 @@ ui.btnResetKeys.addEventListener('click', () => {
   syncPickerButtons();
 });
 
-// Virtual thumbstick wheel
+// Virtual wheel stick
 let wheelPointerId = null;
-const maxRadius = 34;
+const maxRadius = 32;
 
-function clearWheelInputs() {
+function clearWheel() {
   controls.setTouchAction('p1Left', false);
   controls.setTouchAction('p1Right', false);
   controls.setTouchAction('p1Jump', false);
@@ -229,24 +229,21 @@ function clearWheelInputs() {
   ui.stickKnob.style.transform = 'translate(0px, 0px)';
 }
 
-function updateWheelFromClient(clientX, clientY) {
+function updateWheel(clientX, clientY) {
   const rect = ui.stickWheel.getBoundingClientRect();
-  const cx = rect.left + rect.width / 2;
-  const cy = rect.top + rect.height / 2;
-  let dx = clientX - cx;
-  let dy = clientY - cy;
+  let dx = clientX - (rect.left + rect.width / 2);
+  let dy = clientY - (rect.top + rect.height / 2);
   const dist = Math.hypot(dx, dy);
   if (dist > maxRadius) {
     dx = (dx / dist) * maxRadius;
     dy = (dy / dist) * maxRadius;
   }
   ui.stickKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
-
-  const deadzone = 11;
-  controls.setTouchAction('p1Left', dx < -deadzone);
-  controls.setTouchAction('p1Right', dx > deadzone);
-  controls.setTouchAction('p1Jump', dy < -deadzone * 1.25);
-  controls.setTouchAction('p1Block', dy > deadzone * 1.25);
+  const dz = 11;
+  controls.setTouchAction('p1Left', dx < -dz);
+  controls.setTouchAction('p1Right', dx > dz);
+  controls.setTouchAction('p1Jump', dy < -dz * 1.2);
+  controls.setTouchAction('p1Block', dy > dz * 1.2);
 }
 
 ui.stickWheel.addEventListener('pointerdown', (e) => {
@@ -254,32 +251,36 @@ ui.stickWheel.addEventListener('pointerdown', (e) => {
   audio.unlock();
   wheelPointerId = e.pointerId;
   ui.stickWheel.setPointerCapture(e.pointerId);
-  updateWheelFromClient(e.clientX, e.clientY);
+  updateWheel(e.clientX, e.clientY);
 });
 
 ui.stickWheel.addEventListener('pointermove', (e) => {
   if (e.pointerId !== wheelPointerId) return;
   e.preventDefault();
-  updateWheelFromClient(e.clientX, e.clientY);
+  updateWheel(e.clientX, e.clientY);
 });
 
 const releaseWheel = (e) => {
   if (e.pointerId !== wheelPointerId) return;
   wheelPointerId = null;
-  clearWheelInputs();
+  clearWheel();
 };
 
 ui.stickWheel.addEventListener('pointerup', releaseWheel);
 ui.stickWheel.addEventListener('pointercancel', releaseWheel);
 
-document.querySelectorAll('#touch-controls button').forEach((btn) => {
+document.querySelectorAll('#touch-controls button[data-act]').forEach((btn) => {
   const act = btn.dataset.act;
   const on = (e) => {
     e.preventDefault();
     audio.unlock();
+    btn.classList.add('active');
     controls.setTouchAction(act, true);
   };
-  const off = () => controls.setTouchAction(act, false);
+  const off = () => {
+    btn.classList.remove('active');
+    controls.setTouchAction(act, false);
+  };
   btn.addEventListener('pointerdown', on);
   btn.addEventListener('pointerup', off);
   btn.addEventListener('pointercancel', off);
