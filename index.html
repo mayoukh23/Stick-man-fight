@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1020" />
   <title>stick-man-fight — Anime Clash</title>
-  <link rel="stylesheet" href="css/styles.css?v=5" />
+  <link rel="stylesheet" href="css/styles.css?v=6" />
 </head>
 <body>
   <div id="game-root">
@@ -54,6 +54,8 @@
         </div>
       </div>
 
+      <div id="combo-banner" class="hidden">0 HIT</div>
+
       <div class="hud-sub-actions">
         <button id="btn-arrow-switch" class="mini-pill" type="button">Arrows: P2</button>
         <button id="btn-controls" class="mini-pill" type="button">Keys</button>
@@ -75,7 +77,7 @@
           <button class="act-btn" data-action="dash" type="button">DSH</button>
           <button class="act-btn" data-action="punch" type="button">PNC</button>
           <button class="act-btn" data-action="kick" type="button">KCK</button>
-          <button class="act-btn super-btn" data-action="super" type="button">ULT</button>
+          <button id="ult-btn" class="act-btn super-btn" data-action="super" type="button">ULT</button>
         </div>
       </div>
     </div>
@@ -132,6 +134,19 @@
       </div>
     </div>
 
+    <!-- Pause Overlay -->
+    <div id="pause-screen" class="overlay hidden">
+      <div class="panel">
+        <h2>PAUSED</h2>
+        <p class="subtitle">Take a breather or switch fighters.</p>
+        <div class="btn-row">
+          <button id="btn-resume" class="primary-btn" type="button">RESUME</button>
+          <button id="btn-pause-rematch" class="secondary-btn" type="button">REMATCH</button>
+          <button id="btn-pause-menu" class="secondary-btn" type="button">CHARACTER SELECT</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Key Remap Modal -->
     <div id="remap-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="remap-title">
       <div class="panel">
@@ -148,6 +163,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=5"></script>
+  <script type="module" src="js/main.js?v=6"></script>
 </body>
 </html>
