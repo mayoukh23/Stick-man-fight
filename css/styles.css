@@ -32,11 +32,24 @@ html, body {
 #app {
   display: flex;
   flex-direction: column;
+  width: 100%;
   height: 100%;
   max-width: 1120px;
   margin: 0 auto;
   padding: 8px 10px;
   gap: 8px;
+}
+
+/* Fallback horizontal lock when native orientation.lock is unavailable */
+body.force-landscape #app {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 100dvh;
+  height: 100dvw;
+  max-width: none;
+  transform: translate(-50%, -50%) rotate(90deg);
+  transform-origin: center center;
 }
 
 .hud {
@@ -95,6 +108,7 @@ html, body {
   cursor: pointer;
 }
 .icon-btn:hover, .secondary-btn:hover { background: #24344e; }
+.icon-btn.active { border-color: #22c55e; color: #86efac; background: #122820; }
 .primary-btn {
   background: linear-gradient(180deg, #22c55e, #16a34a);
   color: #051109;
@@ -212,7 +226,6 @@ canvas#game { width: 100%; height: 100%; object-fit: contain; display: block; }
 }
 .remap-key.listening { border-color: var(--stamina); color: var(--stamina); }
 
-/* Battle Royale dual-thumb deck */
 .br-deck {
   display: none;
   justify-content: space-between;
